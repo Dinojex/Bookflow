@@ -1,0 +1,182 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Профиль - BookFlow{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <!-- Хедер профиля -->
+    <div class="profile-hero">
+        <div class="profile-cover">
+            <div class="cover-overlay"></div>
+        </div>
+        <div class="profile-hero-content">
+            <div class="profile-avatar-large">
+                {% if user.profile.avatar %}
+                    <img src="{{ user.profile.avatar.url }}" alt="Аватар" class="avatar-img-large">
+                {% else %}
+                    <div class="avatar-placeholder-large">
+                        {{ user.username|first|upper }}
+                    </div>
+                {% endif %}
+                <button class="avatar-upload-btn" onclick="document.getElementById('avatar-input').click()">
+                    📷
+                </button>
+            </div>
+            <div class="profile-hero-info">
+                <h1>{{ user.get_full_name|default:user.username }}</h1>
+                <p class="profile-username">@{{ user.username }}</p>
+                <p class="profile-email">{{ user.email }}</p>
+                {% if user.profile.bio %}
+                <p class="profile-bio">{{ user.profile.bio }}</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="profile-container">
+        <div class="profile-layout">
+            <!-- Боковая панель -->
+            <aside class="profile-sidebar">
+                <div class="stats-card">
+                    <h3>📊 Статистика</h3>
+                    <div class="stats-grid">
+                        <div class="stat-circle">
+                            <div class="stat-value">{{ books_count|default:"0" }}</div>
+                            <div class="stat-label">Книг</div>
+                        </div>
+                        <div class="stat-circle">
+                            <div class="stat-value">{{ user.profile.reading_goal }}</div>
+                            <div class="stat-label">Цель</div>
+                        </div>
+                        <div class="stat-circle">
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Дней</div>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="profile-nav">
+                    <a href="{% url 'books:profile' %}" class="nav-item active">
+                        <span class="nav-icon">👤</span>
+                        <span class="nav-text">Профиль</span>
+                    </a>
+                    <a href="{% url 'books:profile_stats' %}" class="nav-item">
+                        <span class="nav-icon">📈</span>
+                        <span class="nav-text">Статистика</span>
+                    </a>
+                    <a href="{% url 'books:bookmarks_list' %}" class="nav-item">
+                        <span class="nav-icon">🔖</span>
+                        <span class="nav-text">Закладки</span>
+                    </a>
+                    <a href="{% url 'books:my_books' %}" class="nav-item">
+                        <span class="nav-icon">📚</span>
+                        <span class="nav-text">Мои книги</span>
+                    </a>
+                    <a href="{% url 'books:profile_settings' %}" class="nav-item">
+                        <span class="nav-icon">⚙️</span>
+                        <span class="nav-text">Настройки</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <!-- Основной контент -->
+            <main class="profile-main">
+                <div class="profile-section">
+                    <div class="section-header">
+                        <h2>Редактировать профиль</h2>
+                        <p>Обновите вашу личную информацию</p>
+                    </div>
+
+                    {% if messages %}
+                    <div class="messages-container">
+                        {% for message in messages %}
+                        <div class="message message-{{ message.tags }}">
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" enctype="multipart/form-data" class="profile-form">
+                        {% csrf_token %}
+
+                        <!-- Скрытое поле для аватара -->
+                        <input type="file" id="avatar-input" name="avatar" style="display: none;"
+                               onchange="this.form.submit()">
+
+                        <div class="form-section-card">
+                            <h3>👤 Основная информация</h3>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="{{ user_form.username.id_for_label }}">Имя пользователя</label>
+                                    {{ user_form.username }}
+                                </div>
+                                <div class="form-group">
+                                    <label for="{{ user_form.email.id_for_label }}">Email адрес</label>
+                                    {{ user_form.email }}
+                                </div>
+                                <div class="form-group">
+                                    <label for="{{ user_form.first_name.id_for_label }}">Имя</label>
+                                    {{ user_form.first_name }}
+                                </div>
+                                <div class="form-group">
+                                    <label for="{{ user_form.last_name.id_for_label }}">Фамилия</label>
+                                    {{ user_form.last_name }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-card">
+                            <h3>📝 О себе</h3>
+                            <div class="form-group">
+                                <label for="{{ profile_form.bio.id_for_label }}">Биография</label>
+                                {{ profile_form.bio }}
+                                <div class="form-help">Расскажите немного о себе и ваших читательских предпочтениях</div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-card">
+                            <h3>🎯 Цели и настройки</h3>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="{{ profile_form.birth_date.id_for_label }}">Дата рождения</label>
+                                    {{ profile_form.birth_date }}
+                                </div>
+                                <div class="form-group">
+                                    <label for="{{ profile_form.reading_goal.id_for_label }}">Цель по книгам в год</label>
+                                    {{ profile_form.reading_goal }}
+                                    <div class="form-help">Сколько книг планируете прочитать в этом году?</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section-card">
+                            <h3>🖼️ Аватар профиля</h3>
+                            <div class="avatar-upload-section">
+                                <div class="current-avatar-preview">
+                                    {% if user.profile.avatar %}
+                                        <img src="{{ user.profile.avatar.url }}" alt="Текущий аватар">
+                                    {% endif %}
+                                </div>
+                                <div class="avatar-upload-info">
+                                    <label for="avatar-input" class="btn btn-outline">Выбрать изображение</label>
+                                    <div class="form-help">Рекомендуемый размер: 200x200 пикселей</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-large">
+                                💾 Сохранить изменения
+                            </button>
+                            <a href="{% url 'books:book_list' %}" class="btn btn-outline">
+                                ← Назад к библиотеке
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Импорт книг - BookFlow{% endblock %}
+
+{% block content %}
+<div class="import-section">
+    <h2>Импорт книг</h2>
+
+    <div class="import-info">
+        <p>Обнаружено книг для импорта: {{ unimported_books|length }}</p>
+
+        {% if unimported_books %}
+        <div class="unimported-books">
+            <h3>Книги готовые к импорту:</h3>
+            <ul>
+                {% for book in unimported_books %}
+                <li>
+                    <strong>{{ book.title }}</strong> - {{ book.author }}
+                    <br><small>{{ book.chapter_count }} глав</small>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-primary">
+                Запустить импорт
+            </button>
+        </form>
+    </div>
+
+    {% if import_output %}
+    <div class="import-output">
+        <h3>Результат импорта:</h3>
+        <pre>{{ import_output }}</pre>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.import-section {
+    background: white;
+    padding: 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.unimported-books {
+    background: #f8f9fa;
+    padding: 1rem;
+    border-radius: 4px;
+    margin: 1rem 0;
+}
+
+.unimported-books ul {
+    list-style: none;
+}
+
+.unimported-books li {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.import-output {
+    background: #2c3e50;
+    color: white;
+    padding: 1rem;
+    border-radius: 4px;
+    margin-top: 1rem;
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.import-output pre {
+    margin: 0;
+    white-space: pre-wrap;
+}
+</style>
+{% endblock %}

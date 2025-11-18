@@ -1,0 +1,285 @@
+{% extends 'books/base.html' %}
+
+{% block title %}{{ chapter.title }} - {{ chapter.book.title }}{% endblock %}
+
+{% block content %}
+<div class="reader-container">
+    <div class="reader-header">
+        <a href="{% url 'books:book_detail' chapter.book.pk %}" class="back-link">← К книге</a>
+        <h1>{{ chapter.book.title }}</h1>
+        <h2>{{ chapter.title }}</h2>
+
+        <div class="reader-controls">
+            {% if previous_chapter %}
+            <a href="{% url 'books:chapter_detail' previous_chapter.pk %}" class="btn btn-nav">← Предыдущая</a>
+            {% endif %}
+
+            <div class="progress-container">
+                <progress value="{{ current_progress }}" max="100">{{ current_progress }}%</progress>
+                <span>{{ current_progress|floatformat:0 }}%</span>
+            </div>
+
+            <!-- КНОПКА ЗАКЛАДКИ С СОХРАНЕНИЕМ МЕСТА -->
+            <button class="btn btn-outline bookmark-btn"
+                    data-book-id="{{ chapter.book.id }}"
+                    data-chapter-id="{{ chapter.id }}"
+                    data-bookmark-url="{% url 'books:toggle_bookmark' chapter.book.id %}"
+                    style="display: flex; align-items: center; gap: 0.5rem;">
+                <i class="far fa-bookmark"></i>
+                <span class="bookmark-text">Сохранить место</span>
+            </button>
+
+            {% if next_chapter %}
+            <a href="{% url 'books:chapter_detail' next_chapter.pk %}" class="btn btn-nav">Следующая →</a>
+            {% else %}
+            <a href="{% url 'books:book_detail' chapter.book.pk %}" class="btn btn-nav">Завершить чтение</a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="reader-content">
+        {{ chapter.content|linebreaks }}
+    </div>
+
+    <!-- ДОБАВЛЯЕМ НАВИГАЦИЮ ВНИЗУ -->
+    <div class="reader-navigation-bottom">
+        <div class="nav-buttons">
+            {% if previous_chapter %}
+            <a href="{% url 'books:chapter_detail' previous_chapter.pk %}" class="btn btn-nav btn-large">
+                <span class="nav-arrow">←</span>
+                <span class="nav-text">
+                    <span class="nav-label">Предыдущая</span>
+                    <span class="nav-title">{{ previous_chapter.title|truncatechars:30 }}</span>
+                </span>
+            </a>
+            {% endif %}
+
+            <a href="{% url 'books:book_detail' chapter.book.pk %}" class="btn btn-secondary btn-large">
+                📚 К оглавлению
+            </a>
+
+            <!-- КНОПКА ЗАКЛАДКИ В НИЖНЕЙ НАВИГАЦИИ -->
+            <button class="btn btn-outline btn-large bookmark-btn-bottom"
+                    data-book-id="{{ chapter.book.id }}"
+                    data-chapter-id="{{ chapter.id }}"
+                    data-bookmark-url="{% url 'books:toggle_bookmark' chapter.book.id %}"
+                    style="display: flex; align-items: center; gap: 0.5rem;">
+                <i class="far fa-bookmark"></i>
+                <span class="bookmark-text">Сохранить место</span>
+            </button>
+
+            {% if next_chapter %}
+            <a href="{% url 'books:chapter_detail' next_chapter.pk %}" class="btn btn-nav btn-large">
+                <span class="nav-text">
+                    <span class="nav-label">Следующая</span>
+                    <span class="nav-title">{{ next_chapter.title|truncatechars:30 }}</span>
+                </span>
+                <span class="nav-arrow">→</span>
+            </a>
+            {% else %}
+            <a href="{% url 'books:book_detail' chapter.book.pk %}" class="btn btn-success btn-large">
+                🎉 Завершить книгу
+            </a>
+            {% endif %}
+        </div>
+
+        <div class="progress-bottom">
+            <div class="progress-info">
+                <span>Прогресс: {{ current_progress|floatformat:0 }}%</span>
+                <span>Глава {{ chapter.order }} из {{ chapters|length }}</span>
+            </div>
+            <progress value="{{ current_progress }}" max="100" class="progress-full"></progress>
+        </div>
+    </div>
+
+    <div class="reader-footer">
+        <div class="chapters-nav">
+            <h3>Оглавление</h3>
+            <div class="chapters-mini">
+                {% for chap in chapters %}
+                <a href="{% url 'books:chapter_detail' chap.pk %}"
+                   class="chapter-mini-link {% if chap == chapter %}active{% endif %}">
+                    Глава {{ chap.order }}: {{ chap.title }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.bookmark-btn, .bookmark-btn-bottom {
+    transition: all 0.3s ease;
+    border: 2px solid #3498db;
+    color: #3498db;
+    background: transparent;
+    min-width: 160px;
+    justify-content: center;
+}
+
+.bookmark-btn:hover, .bookmark-btn-bottom:hover {
+    background: #3498db;
+    color: white;
+    transform: scale(1.05);
+}
+
+.bookmark-btn.active, .bookmark-btn-bottom.active {
+    background: #27ae60;
+    border-color: #27ae60;
+    color: white;
+}
+
+.bookmark-btn.active i, .bookmark-btn-bottom.active i {
+    color: white;
+}
+
+.bookmark-saved {
+    background: #27ae60 !important;
+    border-color: #27ae60 !important;
+    color: white !important;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Функция для обновления состояния кнопки закладки
+    function updateBookmarkButton(bookId, isBookmarked, chapterTitle = null) {
+        const buttons = document.querySelectorAll(`.bookmark-btn[data-book-id="${bookId}"], .bookmark-btn-bottom[data-book-id="${bookId}"]`);
+        buttons.forEach(btn => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('.bookmark-text');
+
+            if (isBookmarked) {
+                icon.className = 'fas fa-bookmark';
+                if (chapterTitle) {
+                    text.textContent = 'Место сохранено';
+                    btn.classList.add('bookmark-saved');
+                } else {
+                    text.textContent = 'В закладках';
+                }
+                btn.classList.add('active');
+            } else {
+                icon.className = 'far fa-bookmark';
+                text.textContent = 'Сохранить место';
+                btn.classList.remove('active', 'bookmark-saved');
+            }
+        });
+    }
+
+    // Проверяем текущее состояние закладки при загрузке страницы
+    function checkBookmarkStatus(bookId) {
+        fetch(`/books/api/check-bookmark/${bookId}/`, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            updateBookmarkButton(bookId, data.is_bookmarked, data.chapter_title);
+        })
+        .catch(error => {
+            console.error('Error checking bookmark status:', error);
+        });
+    }
+
+    // Обработчики для кнопок закладок
+    document.querySelectorAll('.bookmark-btn, .bookmark-btn-bottom').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const bookId = this.dataset.bookId;
+            const chapterId = this.dataset.chapterId;
+            let url = this.dataset.bookmarkUrl;
+
+            // Добавляем chapter_id в URL
+            if (chapterId) {
+                url += `?chapter_id=${chapterId}`;
+            }
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'added' || data.status === 'updated') {
+                    updateBookmarkButton(bookId, true, data.chapter_title);
+                    // Упрощаем уведомление
+                    if (data.chapter_title) {
+                        showToast('Место успешно сохранено!', 'success');
+                    } else {
+                        showToast('Книга добавлена в закладки!', 'success');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Ошибка при сохранении закладки', 'error');
+            });
+        });
+    });
+
+    // Проверяем статус закладки для текущей книги
+    const bookId = document.querySelector('.bookmark-btn')?.dataset.bookId;
+    if (bookId) {
+        checkBookmarkStatus(bookId);
+    }
+
+    // Функция для получения CSRF токена
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Функция для показа уведомлений
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        let bgColor = '#3498db';
+        let textColor = 'white';
+
+        if (type === 'success') {
+            bgColor = '#27ae60';
+        } else if (type === 'error') {
+            bgColor = '#e74c3c';
+        } else if (type === 'info') {
+            bgColor = '#3498db';
+        }
+
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${bgColor};
+            color: ${textColor};
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1050;
+            min-width: 300px;
+            font-weight: 500;
+        `;
+        toast.innerHTML = message;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }, 3000);
+    }
+});
+</script>
+{% endblock %}

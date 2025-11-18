@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="BookFlow - Ваша цифровая библиотека для комфортного чтения">
+    <title>{% block title %}BookFlow - Читальня{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'books/css/style.css' %}">
+
+    <style>
+    :root {
+        --user-font-size: {% if request.session.user_font_size == 'small' %}14px{% elif request.session.user_font_size == 'large' %}18px{% else %}16px{% endif %};
+        --user-font-family: {% if request.session.user_font_family == 'serif' %}Georgia, "Times New Roman", Times, serif{% elif request.session.user_font_family == 'monospace' %}"Monaco", "Consolas", "Monaco", monospace{% else %}"Segoe UI", Tahoma, Geneva, Verdana, sans-serif{% endif %};
+        --user-font-weight: {% if request.session.user_font_weight == 'bold' %}bold{% elif request.session.user_font_weight == 'lighter' %}lighter{% else %}normal{% endif %};
+    }
+
+    body {
+        font-size: var(--user-font-size) !important;
+        font-family: var(--user-font-family) !important;
+        font-weight: var(--user-font-weight) !important;
+        transition: all 0.3s ease;
+    }
+    </style>
+</head>
+<body>
+    <header class="header" role="banner">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-logo">
+                    <h1><a href="{% url 'books:book_list' %}" aria-label="BookFlow - переход на главную">BookFlow</a></h1>
+                    <p>Ваша цифровая библиотека</p>
+                </div>
+
+                <nav class="header-nav" aria-label="Основная навигация">
+                    {% if user.is_authenticated %}
+                    <div class="user-menu">
+                        <a href="{% url 'books:profile' %}" class="user-link" aria-expanded="false" aria-haspopup="true">
+                            {% if user.profile.avatar %}
+                                <img src="{{ user.profile.avatar.url }}" alt="Аватар пользователя {{ user.username }}" class="user-avatar-small">
+                            {% else %}
+                                <div class="user-avatar-placeholder" aria-hidden="true">
+                                    {{ user.username|first|upper }}
+                                </div>
+                            {% endif %}
+                            <span class="username">{{ user.username }}</span>
+                        </a>
+                        <div class="user-dropdown">
+                            <a href="{% url 'books:bookmarks_list' %}" class="nav-item">
+                                <span class="nav-icon">🔖</span>
+                                <span class="nav-text">Закладки</span>
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <a href="{% url 'books:profile' %}" class="dropdown-link">
+                                👤 Профиль
+                            </a>
+                            <a href="{% url 'books:profile_stats' %}" class="dropdown-link">
+                                📊 Статистика
+                            </a>
+                            <div class="dropdown-divider"></div>
+                            <form method="post" action="{% url 'logout' %}" class="logout-form">
+                                {% csrf_token %}
+                                <button type="submit" class="dropdown-link logout-btn">
+                                    <span class="nav-text">Выйти</span>
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="auth-links">
+                        <a href="{% url 'login' %}" class="btn btn-outline">Войти</a>
+                        <a href="/accounts/register/" class="btn btn-primary">Регистрация</a>
+                    </div>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="main" role="main">
+        <div class="container">
+            {% if messages %}
+            <div class="messages-container">
+                {% for message in messages %}
+                <div class="message message-{{ message.tags }}" role="alert">
+                    {{ message }}
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            {% block content %}
+            {% endblock %}
+        </div>
+    </main>
+
+    <footer class="footer" role="contentinfo">
+        <div class="container">
+            <p>&copy; 2025 BookFlow. Все права защищены.</p>
+            <p>Ваша комфортная цифровая читальня</p>
+        </div>
+    </footer>
+
+    {% block scripts %}
+    {% endblock %}
+</body>
+</html>

@@ -1,0 +1,257 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Настройки - BookFlow{% endblock %}
+
+{% block content %}
+<div class="profile-page">
+    <div class="profile-container">
+        <div class="profile-layout">
+            <!-- Боковая панель -->
+            <aside class="profile-sidebar">
+                <div class="stats-card">
+                    <h3>📊 Статистика</h3>
+                    <div class="stats-grid">
+                        <div class="stat-circle">
+                            <div class="stat-value">{{ user.user_books.count|default:"0" }}</div>
+                            <div class="stat-label">Книг</div>
+                        </div>
+                        <div class="stat-circle">
+                            <div class="stat-value">{{ user.profile.reading_goal }}</div>
+                            <div class="stat-label">Цель</div>
+                        </div>
+                        <div class="stat-circle">
+                            <div class="stat-value">0</div>
+                            <div class="stat-label">Дней</div>
+                        </div>
+                    </div>
+                </div>
+
+                <nav class="profile-nav">
+                    <a href="{% url 'books:profile' %}" class="nav-item">
+                        <span class="nav-icon">👤</span>
+                        <span class="nav-text">Профиль</span>
+                    </a>
+                    <a href="{% url 'books:profile_stats' %}" class="nav-item">
+                        <span class="nav-icon">📈</span>
+                        <span class="nav-text">Статистика</span>
+                    </a>
+                    <a href="{% url 'books:bookmarks_list' %}" class="nav-item">
+                        <span class="nav-icon">🔖</span>
+                        <span class="nav-text">Закладки</span>
+                    </a>
+                    <a href="{% url 'books:my_books' %}" class="nav-item">
+                        <span class="nav-icon">📚</span>
+                        <span class="nav-text">Мои книги</span>
+                    </a>
+                    <a href="{% url 'books:profile_settings' %}" class="nav-item active">
+                        <span class="nav-icon">⚙️</span>
+                        <span class="nav-text">Настройки</span>
+                    </a>
+                </nav>
+            </aside>
+
+            <!-- Основной контент -->
+            <main class="profile-main">
+                <div class="profile-section">
+                    <div class="section-header">
+                        <h2>Настройки</h2>
+                        <p>Настройте внешний вид шрифтов</p>
+                    </div>
+
+                    {% if messages %}
+                    <div class="messages-container">
+                        {% for message in messages %}
+                        <div class="message message-{{ message.tags }}">
+                            {{ message }}
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <form method="POST" class="settings-form" id="settingsForm">
+                        {% csrf_token %}
+
+                        <!-- Размер шрифта -->
+                        <div class="form-section-card">
+                            <h3>🔤 Размер шрифта</h3>
+                            <div class="settings-options font-size-options">
+                                {% for choice in settings_form.font_size %}
+                                <label class="option-card">
+                                    {{ choice.tag }}
+                                    <div class="option-content">
+                                        <span class="option-text" style="font-size: {% if choice.choice_value == 'small' %}14px{% elif choice.choice_value == 'large' %}18px{% else %}16px{% endif %};">
+                                            {{ choice.choice_label }}
+                                        </span>
+                                    </div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Стиль шрифта -->
+                        <div class="form-section-card">
+                            <h3>✍️ Стиль шрифта</h3>
+                            <div class="settings-options font-family-options">
+                                {% for choice in settings_form.font_family %}
+                                <label class="option-card">
+                                    {{ choice.tag }}
+                                    <div class="option-content">
+                                        <span class="option-text" style="font-family: {% if choice.choice_value == 'serif' %}Georgia, serif{% elif choice.choice_value == 'monospace' %}Monaco, Consolas, monospace{% else %}inherit{% endif %};">
+                                            {{ choice.choice_label }}
+                                        </span>
+                                    </div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Жирность шрифта -->
+                        <div class="form-section-card">
+                            <h3>🔠 Жирность шрифта</h3>
+                            <div class="settings-options font-weight-options">
+                                {% for choice in settings_form.font_weight %}
+                                <label class="option-card">
+                                    {{ choice.tag }}
+                                    <div class="option-content">
+                                        <span class="option-text" style="font-weight: {% if choice.choice_value == 'bold' %}bold{% elif choice.choice_value == 'lighter' %}lighter{% else %}normal{% endif %};">
+                                            {{ choice.choice_label }}
+                                        </span>
+                                    </div>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-primary btn-large">
+                                💾 Сохранить настройки
+                            </button>
+                            <a href="{% url 'books:profile' %}" class="btn btn-outline">
+                                ← Назад к профилю
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </main>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Предпросмотр настроек в реальном времени
+document.addEventListener('DOMContentLoaded', function() {
+    const fontSizeRadios = document.querySelectorAll('input[name="font_size"]');
+    const fontFamilyRadios = document.querySelectorAll('input[name="font_family"]');
+    const fontWeightRadios = document.querySelectorAll('input[name="font_weight"]');
+
+    // Предпросмотр размера шрифта
+    fontSizeRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            document.body.style.fontSize =
+                this.value === 'small' ? '14px' :
+                this.value === 'large' ? '18px' : '16px';
+        });
+    });
+
+    // Предпросмотр стиля шрифта
+    fontFamilyRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            document.body.style.fontFamily =
+                this.value === 'serif' ? 'Georgia, serif' :
+                this.value === 'monospace' ? 'Monaco, Consolas, monospace' :
+                'Segoe UI, Tahoma, sans-serif';
+        });
+    });
+
+    // Предпросмотр жирности шрифта
+    fontWeightRadios.forEach(radio => {
+        radio.addEventListener('change', function() {
+            document.body.style.fontWeight =
+                this.value === 'bold' ? 'bold' :
+                this.value === 'lighter' ? 'lighter' : 'normal';
+        });
+    });
+
+    // Сброс предпросмотра при уходе со страницы
+    window.addEventListener('beforeunload', function() {
+        document.body.style.fontSize = '';
+        document.body.style.fontFamily = '';
+        document.body.style.fontWeight = '';
+    });
+});
+</script>
+
+<style>
+.settings-form {
+    padding: 0;
+}
+
+.settings-options {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+}
+
+.option-card {
+    display: block;
+    border: 2px solid #e9ecef;
+    border-radius: 12px;
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    background: white;
+}
+
+.option-card:hover {
+    border-color: #3498db;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 15px rgba(52, 152, 219, 0.2);
+}
+
+.option-card input[type="radio"] {
+    display: none;
+}
+
+.option-card:has(input[type="radio"]:checked) {
+    border-color: #3498db;
+    background: #e3f2fd;
+}
+
+.option-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    text-align: center;
+    transition: all 0.3s ease;
+}
+
+.option-icon {
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+}
+
+.option-text {
+    font-size: 1rem;
+    font-weight: 500;
+}
+
+/* Адаптивность для настроек */
+@media (max-width: 768px) {
+    .settings-options {
+        grid-template-columns: 1fr;
+    }
+
+    .option-card {
+        padding: 1rem;
+    }
+
+    .option-icon {
+        font-size: 1.5rem;
+    }
+}
+</style>
+{% endblock %}

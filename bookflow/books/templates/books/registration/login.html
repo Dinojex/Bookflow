@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - BookFlow</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', system-ui, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+        .auth-card { background: white; padding: 2.5rem; border-radius: 16px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); width: 100%; max-width: 420px; }
+        .logo { text-align: center; margin-bottom: 2rem; }
+        .logo h1 { color: #2c3e50; font-size: 2.2rem; margin-bottom: 0.5rem; font-weight: 700; }
+        .logo p { color: #7f8c8d; font-size: 1.1rem; }
+        .form-group { margin-bottom: 1.5rem; }
+        .form-input { width: 100%; padding: 1rem; border: 2px solid #e9ecef; border-radius: 10px; font-size: 1rem; transition: all 0.3s; background: #f8f9fa; }
+        .form-input:focus { outline: none; border-color: #3498db; background: white; box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1); }
+        .btn-primary { width: 100%; padding: 1rem; background: linear-gradient(135deg, #3498db, #2980b9); color: white; border: none; border-radius: 10px; font-size: 1.1rem; font-weight: 600; cursor: pointer; transition: all 0.3s; margin-top: 0.5rem; }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3); }
+        .auth-links { text-align: center; margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid #ecf0f1; }
+        .auth-link { color: #3498db; text-decoration: none; font-weight: 500; }
+        .error-message { background: #ffeaea; color: #e74c3c; padding: 0.75rem; border-radius: 8px; margin-bottom: 1rem; border-left: 4px solid #e74c3c; font-size: 0.9rem; }
+    </style>
+</head>
+<body>
+    <div class="auth-card">
+        <div class="logo">
+            <h1>📚 BookFlow</h1>
+            <p>Войдите в свой аккаунт</p>
+        </div>
+
+        {% if form.errors %}
+        <div class="error-message">
+            Неправильное имя пользователя или пароль.
+        </div>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <input type="text" name="username" class="form-input" placeholder="Ваше имя пользователя" required autofocus>
+            </div>
+
+            <div class="form-group">
+                <input type="password" name="password" class="form-input" placeholder="Ваш пароль" required>
+            </div>
+
+            <button type="submit" class="btn-primary">
+                Войти в аккаунт
+            </button>
+        </form>
+
+        <div class="auth-links">
+            <p>Нет аккаунта? <a href="{% url 'books:register' %}" class="auth-link">Создать</a></p>
+        </div>
+    </div>
+</body>
+</html>

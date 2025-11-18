@@ -1,0 +1,429 @@
+{% extends 'books/base.html' %}
+{% load static %}
+
+{% block title %}{{ book.title }} - BookFlow{% endblock %}
+
+{% block content %}
+<div class="book-detail">
+    <div class="book-header">
+        <div class="book-cover-large">
+            {% if book.cover_image %}
+                <img src="{{ book.cover_image.url }}" alt="{{ book.title }}" class="cover-image">
+            {% else %}
+                <div class="no-cover-large">
+                    <span class="book-icon">📚</span>
+                    <p>Нет обложки</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="book-meta">
+            <h1>{{ book.title }}</h1>
+            <p class="author">Автор: {{ book.author }}</p>
+            {% if book.genre %}
+            <p class="genre">Жанр: {{ book.genre.name }}</p>
+            {% endif %}
+
+            <!-- КНОПКИ ДЕЙСТВИЙ -->
+            <div class="book-actions" style="margin: 1.5rem 0; display: flex; gap: 1rem; flex-wrap: wrap;">
+                <button class="btn btn-success add-to-my-books-btn"
+                        data-book-id="{{ book.id }}"
+                        style="display: flex; align-items: center; gap: 0.5rem; padding: 0.75rem 1.5rem;">
+                    <i class="fas fa-plus"></i>
+                    <span class="add-text">В мои книги</span>
+                </button>
+            </div>
+
+            {% if book.description %}
+            <div class="description">
+                <h3>Описание</h3>
+                <p>{{ book.description }}</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="chapters-list">
+        <h2>Оглавление</h2>
+        {% if chapters %}
+        <div class="chapters">
+            {% for chapter in chapters %}
+            <div class="chapter-item">
+                <a href="{% url 'books:chapter_detail' chapter.pk %}" class="chapter-link">
+                    <span class="chapter-order">Глава {{ chapter.order }}</span>
+                    <span class="chapter-title">{{ chapter.title }}</span>
+                </a>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p>Главы пока не добавлены.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Модальное окно для добавления в мои книги -->
+<div id="addToMyBooksModal" class="modal">
+    <div class="modal-content" style="max-width: 400px;">
+        <div class="modal-header">
+            <h3>Добавить в мои книги</h3>
+            <span class="close">&times;</span>
+        </div>
+        <div class="modal-body" id="addToMyBooksModalBody">
+            <!-- Контент будет загружен через AJAX -->
+        </div>
+    </div>
+</div>
+
+<style>
+.bookmark-btn, .add-to-my-books-btn {
+    transition: all 0.3s ease;
+    border: 2px solid #3498db;
+    color: #3498db;
+    background: transparent;
+    min-width: 200px;
+    justify-content: center;
+}
+
+.bookmark-btn:hover {
+    background: #3498db;
+    color: white;
+    transform: scale(1.05);
+}
+
+.add-to-my-books-btn {
+    border-color: #27ae60;
+    color: #27ae60;
+}
+
+.add-to-my-books-btn:hover {
+    background: #27ae60;
+    color: white;
+    transform: scale(1.05);
+}
+
+.bookmark-btn.active {
+    background: #27ae60;
+    border-color: #27ae60;
+    color: white;
+}
+
+.bookmark-btn.active i {
+    color: white;
+}
+
+.bookmark-saved {
+    background: #27ae60 !important;
+    border-color: #27ae60 !important;
+    color: white !important;
+}
+
+/* Стили для модального окна */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 10% auto;
+    padding: 0;
+    border-radius: 12px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+    padding: 1.5rem;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: #2c3e50;
+}
+
+.close {
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #7f8c8d;
+}
+
+.close:hover {
+    color: #2c3e50;
+}
+
+.modal-body {
+    padding: 1.5rem;
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const addModal = document.getElementById('addToMyBooksModal');
+    const addModalBody = document.getElementById('addToMyBooksModalBody');
+    const closeButtons = document.querySelectorAll('.close');
+
+    // Функция для обновления состояния кнопки закладки
+    function updateBookmarkButton(bookId, isBookmarked) {
+        const buttons = document.querySelectorAll(`.bookmark-btn[data-book-id="${bookId}"]`);
+        buttons.forEach(btn => {
+            const icon = btn.querySelector('i');
+            const text = btn.querySelector('.bookmark-text');
+
+            if (isBookmarked) {
+                icon.className = 'fas fa-bookmark';
+                text.textContent = 'В закладках';
+                btn.classList.add('active', 'bookmark-saved');
+            } else {
+                icon.className = 'far fa-bookmark';
+                text.textContent = 'Добавить в закладки';
+                btn.classList.remove('active', 'bookmark-saved');
+            }
+        });
+    }
+
+    // Проверяем текущее состояние закладки при загрузке страницы
+    function checkBookmarkStatus(bookId) {
+        fetch(`/api/check-bookmark/${bookId}/`, {
+            method: 'GET',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('API not available');
+            }
+            return response.json();
+        })
+        .then(data => {
+            updateBookmarkButton(bookId, data.is_bookmarked);
+        })
+        .catch(error => {
+            console.error('Error checking bookmark status:', error);
+        });
+    }
+
+    // Обработчики для кнопок закладок
+    document.querySelectorAll('.bookmark-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const bookId = this.dataset.bookId;
+            const url = this.dataset.bookmarkUrl;
+
+            fetch(url, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': getCookie('csrftoken')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'added') {
+                    updateBookmarkButton(bookId, true);
+                    showToast('Книга добавлена в закладки!', 'success');
+                } else if (data.status === 'updated') {
+                    updateBookmarkButton(bookId, true);
+                    showToast('Закладка обновлена!', 'success');
+                } else {
+                    updateBookmarkButton(bookId, false);
+                    showToast('Книга удалена из закладок', 'info');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showToast('Ошибка при обновлении закладки', 'error');
+            });
+        });
+    });
+
+    // Обработчики для кнопки "В мои книги"
+    document.querySelectorAll('.add-to-my-books-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const bookId = this.dataset.bookId;
+            const bookTitle = "{{ book.title|escapejs }}";
+
+            // Показываем простую форму без AJAX загрузки
+            addModalBody.innerHTML = `
+                <div style="padding: 1rem;">
+                    <h4 style="margin-bottom: 1rem; color: #2c3e50;">Добавить "${bookTitle}" в мои книги</h4>
+                    <form id="addToMyBooksForm">
+                        <div class="form-group">
+                            <label for="status" style="display: block; margin-bottom: 0.5rem; font-weight: 600;">Выберите статус:</label>
+                            <select name="status" style="width: 100%; padding: 0.75rem; border: 1px solid #ddd; border-radius: 6px; font-size: 1rem; margin-bottom: 1rem;">
+                                <option value="want_to_read">📖 Хочу прочитать</option>
+                                <option value="reading">🔍 Читаю сейчас</option>
+                                <option value="read">✅ Прочитано</option>
+                                <option value="abandoned">❌ Брошено</option>
+                            </select>
+                        </div>
+                        <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                            <button type="button" class="btn btn-outline cancel-add-btn" style="padding: 0.5rem 1rem; border: 1px solid #ddd; border-radius: 4px; background: transparent;">Отмена</button>
+                            <button type="submit" class="btn btn-primary" style="padding: 0.5rem 1.5rem; background: #3498db; color: white; border: none; border-radius: 4px;">Добавить</button>
+                        </div>
+                    </form>
+                </div>
+            `;
+
+            addModal.style.display = 'block';
+
+            // Обработка формы
+            const form = document.getElementById('addToMyBooksForm');
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                const formData = new FormData(this);
+
+                console.log('Отправка формы...');
+
+                fetch(`/book/${bookId}/add-to-my-books/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    },
+                    body: formData
+                })
+                .then(response => {
+                    console.log('Статус ответа:', response.status);
+                    if (!response.ok) {
+                        return response.text().then(text => {
+                            throw new Error(`HTTP error! status: ${response.status}, body: ${text}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Ответ сервера:', data);
+                    if (data.status === 'added' || data.status === 'updated') {
+                        addModal.style.display = 'none';
+                        const addBtn = document.querySelector('.add-to-my-books-btn');
+                        addBtn.innerHTML = '<i class="fas fa-check"></i> <span class="add-text">В моих книгах</span>';
+                        addBtn.classList.add('active');
+                        showToast(`Книга добавлена в библиотеку! Статус: ${data.book_status}`, 'success');
+                    } else if (data.error) {
+                        throw new Error(data.error);
+                    }
+                })
+                .catch(error => {
+                    console.error('Ошибка:', error);
+                    showToast('Ошибка при добавлении в библиотеку: ' + error.message, 'error');
+                });
+            });
+
+            // Обработка кнопки отмены
+            const cancelBtn = addModalBody.querySelector('.cancel-add-btn');
+            cancelBtn.addEventListener('click', function() {
+                addModal.style.display = 'none';
+            });
+        });
+    });
+
+    // Закрытие модальных окон
+    function closeModal(modal) {
+        modal.style.display = 'none';
+    }
+
+    closeButtons.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const modal = this.closest('.modal');
+            closeModal(modal);
+        });
+    });
+
+    // Закрытие при клике вне окна
+    window.addEventListener('click', function(event) {
+        if (event.target.classList.contains('modal')) {
+            closeModal(event.target);
+        }
+    });
+
+    // Проверяем статус закладки для текущей книги
+    const bookId = document.querySelector('.bookmark-btn')?.dataset.bookId;
+    if (bookId) {
+        checkBookmarkStatus(bookId);
+    }
+
+    // Функция для получения CSRF токена
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Функция для показа уведомлений
+    function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        let bgColor = '#3498db';
+        let textColor = 'white';
+
+        if (type === 'success') {
+            bgColor = '#27ae60';
+        } else if (type === 'error') {
+            bgColor = '#e74c3c';
+        } else if (type === 'info') {
+            bgColor = '#3498db';
+        }
+
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: ${bgColor};
+            color: ${textColor};
+            padding: 1rem 1.5rem;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1050;
+            min-width: 300px;
+            font-weight: 500;
+        `;
+        toast.innerHTML = message;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.parentNode.removeChild(toast);
+            }
+        }, 3000);
+    }
+});
+</script>
+{% endblock %}

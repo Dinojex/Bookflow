@@ -1,0 +1,810 @@
+{% extends "books/base.html" %}
+{% load static %}
+
+{% block title %}Мои книги - BookFlow{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="search-section">
+        <h2>📚 Мои книги</h2>
+        <p>Ваша персональная библиотека с отслеживанием прогресса чтения</p>
+    </div>
+
+    <!-- Статистика и фильтры -->
+    <div class="library-stats">
+        <div class="stats-cards">
+            <div class="stat-card {% if current_status == 'all' %}active{% endif %}">
+                <a href="?status=all" class="stat-link">
+                    <div class="stat-number">{{ stats.total }}</div>
+                    <div class="stat-label">Всего</div>
+                </a>
+            </div>
+            <div class="stat-card {% if current_status == 'want_to_read' %}active{% endif %}">
+                <a href="?status=want_to_read" class="stat-link">
+                    <div class="stat-number">{{ stats.want_to_read }}</div>
+                    <div class="stat-label">Хочу прочитать</div>
+                </a>
+            </div>
+            <div class="stat-card {% if current_status == 'reading' %}active{% endif %}">
+                <a href="?status=reading" class="stat-link">
+                    <div class="stat-number">{{ stats.reading }}</div>
+                    <div class="stat-label">Читаю</div>
+                </a>
+            </div>
+            <div class="stat-card {% if current_status == 'read' %}active{% endif %}">
+                <a href="?status=read" class="stat-link">
+                    <div class="stat-number">{{ stats.read }}</div>
+                    <div class="stat-label">Прочитано</div>
+                </a>
+            </div>
+            <div class="stat-card {% if current_status == 'abandoned' %}active{% endif %}">
+                <a href="?status=abandoned" class="stat-link">
+                    <div class="stat-number">{{ stats.abandoned }}</div>
+                    <div class="stat-label">Брошено</div>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if user_books %}
+    <div class="books-grid">
+        {% for user_book in user_books %}
+        <div class="book-card user-book-card" data-status="{{ user_book.status }}">
+            <div class="book-cover">
+                {% if user_book.book.cover_image %}
+                    <img src="{{ user_book.book.cover_image.url }}" alt="{{ user_book.book.title }}" class="cover-image">
+                {% else %}
+                    <div class="no-cover">
+                        <span class="book-icon">📚</span>
+                        <p>Нет обложки</p>
+                    </div>
+                {% endif %}
+
+                <!-- Бейдж статуса -->
+                <div class="status-badge status-{{ user_book.status }}">
+                    {{ user_book.get_status_display }}
+                </div>
+
+                <!-- Рейтинг -->
+                {% if user_book.rating %}
+                <div class="rating-badge">
+                    ⭐ {{ user_book.rating }}/5
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="book-info">
+                <h3 class="book-title">{{ user_book.book.title }}</h3>
+                <p class="book-author">{{ user_book.book.author }}</p>
+
+                {% if user_book.book.genre %}
+                <span class="book-genre">{{ user_book.book.genre.name }}</span>
+                {% endif %}
+
+                <!-- Даты -->
+                <div class="book-dates">
+                    {% if user_book.date_started %}
+                    <div class="date-item">
+                        <span class="date-label">Начало:</span>
+                        <span class="date-value">{{ user_book.date_started|date:"d.m.Y" }}</span>
+                    </div>
+                    {% endif %}
+                    {% if user_book.date_finished %}
+                    <div class="date-item">
+                        <span class="date-label">Завершение:</span>
+                        <span class="date-value">{{ user_book.date_finished|date:"d.m.Y" }}</span>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Рецензия -->
+                {% if user_book.review %}
+                <div class="review-preview">
+                    <strong>Рецензия:</strong>
+                    <p>{{ user_book.review|truncatewords:20 }}</p>
+                </div>
+                {% endif %}
+
+                <div class="book-actions">
+                    <a href="{% url 'books:book_detail' user_book.book.pk %}" class="btn btn-primary read-btn">
+                        {% if user_book.status == 'read' %}Перечитать{% else %}Читать{% endif %}
+                    </a>
+
+                    <div class="action-buttons">
+                        <button class="btn btn-outline update-status-btn"
+                                data-user-book-id="{{ user_book.id }}"
+                                data-current-status="{{ user_book.status }}"
+                                data-current-rating="{{ user_book.rating|default:'' }}"
+                                data-current-review="{{ user_book.review }}"
+                                title="Изменить статус">
+                            ✏️
+                        </button>
+                        <button class="btn btn-outline remove-book-btn"
+                                data-user-book-id="{{ user_book.id }}"
+                                data-book-title="{{ user_book.book.title }}"
+                                title="Удалить из библиотеки">
+                            🗑️
+                        </button>
+                    </div>
+                </div>
+
+                <div class="added-date">
+                    Добавлено: {{ user_book.date_added|date:"d.m.Y" }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-books">
+        <div class="empty-icon">📚</div>
+        <h3>Библиотека пуста</h3>
+        <p>Добавляйте книги в свою библиотеку, чтобы отслеживать прогресс чтения</p>
+        <a href="{% url 'books:book_list' %}" class="btn btn-nav">
+            📚 Найти книги
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<div style="display: none;" id="urlDebug">
+    <div id="debugBaseUrl">{% url 'books:my_books' %}</div>
+    <div id="debugUpdateUrl">{% url 'books:update_book_status' 999 %}</div>
+    <div id="debugRemoveUrl">{% url 'books:remove_from_my_books' 999 %}</div>
+</div>
+
+<!-- Модальное окно для изменения статуса -->
+<div id="statusModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Изменить статус книги</h3>
+            <span class="close">&times;</span>
+        </div>
+        <div class="modal-body">
+            <form id="statusForm">
+                {% csrf_token %}
+                <input type="hidden" id="userBookId" name="user_book_id">
+
+                <div class="form-group">
+                    <label for="status">Статус:</label>
+                    <select id="status" name="status" class="form-control">
+                        {% for value, label in status_choices %}
+                        <option value="{{ value }}">{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="rating">Оценка (1-5):</label>
+                    <select id="rating" name="rating" class="form-control">
+                        <option value="">Без оценки</option>
+                        {% for i in "12345" %}
+                        <option value="{{ i }}">{{ i }} ⭐</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="review">Рецензия:</label>
+                    <textarea id="review" name="review" rows="4" class="form-control" placeholder="Ваши впечатления о книге..."></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                    <button type="button" class="btn btn-outline cancel-btn">Отмена</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Стили для библиотеки */
+.library-stats {
+    margin: 2rem 0;
+}
+
+.stats-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    background: white;
+    padding: 1.5rem 1rem;
+    border-radius: 12px;
+    text-align: center;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+
+.stat-card.active {
+    border-color: #3498db;
+    background: #e8f4fd;
+}
+
+.stat-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+}
+
+.stat-link {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.stat-number {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #2c3e50;
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: #7f8c8d;
+    font-weight: 500;
+}
+
+/* Стили для карточек книг */
+.user-book-card {
+    position: relative;
+    border: 2px solid #e9ecef;
+    transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+}
+
+.user-book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+}
+
+.book-info {
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+    padding: 1.5rem;
+}
+
+.status-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: white;
+}
+
+.status-want_to_read {
+    background: linear-gradient(135deg, #3498db, #2980b9);
+}
+
+.status-reading {
+    background: linear-gradient(135deg, #f39c12, #e67e22);
+}
+
+.status-read {
+    background: linear-gradient(135deg, #27ae60, #2ecc71);
+}
+
+.status-abandoned {
+    background: linear-gradient(135deg, #e74c3c, #c0392b);
+}
+
+.rating-badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(255,255,255,0.9);
+    padding: 0.25rem 0.5rem;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #f39c12;
+    backdrop-filter: blur(10px);
+}
+
+.book-dates {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    background: #f8f9fa;
+    border-radius: 6px;
+}
+
+.date-item {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    margin-bottom: 0.25rem;
+}
+
+.date-label {
+    color: #7f8c8d;
+}
+
+.date-value {
+    color: #2c3e50;
+    font-weight: 500;
+}
+
+.review-preview {
+    margin: 0.75rem 0;
+    padding: 0.75rem;
+    background: #e8f4fd;
+    border-radius: 6px;
+    border-left: 3px solid #3498db;
+}
+
+.review-preview p {
+    margin: 0.25rem 0 0 0;
+    font-size: 0.9rem;
+    color: #495057;
+    line-height: 1.4;
+}
+
+/* ВЫРАВНИВАНИЕ КНОПОК - ОСНОВНОЙ ФИКС */
+.book-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: auto; /* Это прижимает кнопки к низу */
+    padding-top: 1rem;
+    gap: 0.5rem;
+    min-height: 60px; /* Фиксированная высота для выравнивания */
+}
+
+.read-btn {
+    flex-grow: 1;
+    text-align: center;
+    white-space: nowrap;
+    min-width: 120px;
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.25rem;
+    flex-shrink: 0;
+}
+
+.action-buttons .btn {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+}
+
+.added-date {
+    font-size: 0.75rem;
+    color: #7f8c8d;
+    margin-top: 0.75rem;
+    text-align: center;
+    padding-top: 0.5rem;
+    border-top: 1px solid #f1f1f1;
+}
+
+/* Стили для модального окна */
+.modal {
+    display: none;
+    position: fixed;
+    z-index: 1000;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.5);
+}
+
+.modal-content {
+    background-color: white;
+    margin: 5% auto;
+    padding: 0;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 500px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+}
+
+.modal-header {
+    padding: 1.5rem 2rem;
+    border-bottom: 1px solid #e9ecef;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.modal-header h3 {
+    margin: 0;
+    color: #2c3e50;
+}
+
+.close {
+    font-size: 1.5rem;
+    cursor: pointer;
+    color: #7f8c8d;
+}
+
+.close:hover {
+    color: #2c3e50;
+}
+
+.modal-body {
+    padding: 2rem;
+}
+
+.form-group {
+    margin-bottom: 1.5rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+    color: #2c3e50;
+}
+
+.form-control {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    font-size: 1rem;
+}
+
+.form-actions {
+    display: flex;
+    gap: 1rem;
+    justify-content: flex-end;
+}
+
+/* Стили для пустого состояния */
+.no-books {
+    text-align: center;
+    padding: 4rem 2rem;
+    background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+    border-radius: 12px;
+    margin: 2rem 0;
+}
+
+.empty-icon {
+    font-size: 5rem;
+    margin-bottom: 1.5rem;
+    opacity: 0.7;
+}
+
+.no-books h3 {
+    color: #2c3e50;
+    margin-bottom: 1rem;
+    font-size: 1.5rem;
+}
+
+.no-books p {
+    color: #7f8c8d;
+    margin-bottom: 2rem;
+    font-size: 1rem;
+    max-width: 400px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+/* Адаптивность */
+@media (max-width: 768px) {
+    .stats-cards {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .book-actions {
+        flex-direction: column;
+        min-height: auto;
+        gap: 0.75rem;
+    }
+
+    .action-buttons {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .read-btn {
+        width: 100%;
+    }
+
+    .modal-content {
+        margin: 10% auto;
+        width: 95%;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const modal = document.getElementById('statusModal');
+    const closeBtn = document.querySelector('.close');
+    const cancelBtn = document.querySelector('.cancel-btn');
+    const statusForm = document.getElementById('statusForm');
+
+    // Функция для получения CSRF токена
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    // Функция для показа уведомлений
+    function showToast(message, type = 'info') {
+        let toastContainer = document.getElementById('toast-container');
+        if (!toastContainer) {
+            toastContainer = document.createElement('div');
+            toastContainer.id = 'toast-container';
+            toastContainer.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                z-index: 1050;
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+            `;
+            document.body.appendChild(toastContainer);
+        }
+
+        const toast = document.createElement('div');
+        let bgColor = '#3498db';
+        let textColor = 'white';
+
+        if (type === 'success') {
+            bgColor = '#27ae60';
+        } else if (type === 'error') {
+            bgColor = '#e74c3c';
+        }
+
+        toast.style.cssText = `
+            background: ${bgColor};
+            color: ${textColor};
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            min-width: 300px;
+            font-weight: 500;
+            font-size: 0.9rem;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.3s ease;
+        `;
+        toast.innerHTML = message;
+
+        toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.opacity = '1';
+            toast.style.transform = 'translateX(0)';
+        }, 100);
+
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transform = 'translateX(100%)';
+            setTimeout(() => {
+                if (toast.parentNode) {
+                    toast.parentNode.removeChild(toast);
+                }
+            }, 300);
+        }, 3000);
+    }
+
+    // Открытие модального окна
+    document.querySelectorAll('.update-status-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const userBookId = this.dataset.userBookId;
+            const currentStatus = this.dataset.currentStatus;
+            const currentRating = this.dataset.currentRating;
+            const currentReview = this.dataset.currentReview;
+
+            console.log('Opening modal for book:', userBookId, 'status:', currentStatus);
+
+            document.getElementById('userBookId').value = userBookId;
+            document.getElementById('status').value = currentStatus;
+            document.getElementById('rating').value = currentRating;
+            document.getElementById('review').value = currentReview;
+
+            modal.style.display = 'block';
+        });
+    });
+
+    // Закрытие модального окна
+    function closeModal() {
+        modal.style.display = 'none';
+    }
+
+    closeBtn.addEventListener('click', closeModal);
+    cancelBtn.addEventListener('click', closeModal);
+
+    window.addEventListener('click', function(event) {
+        if (event.target === modal) {
+            closeModal();
+        }
+    });
+
+    // Обработка формы изменения статуса
+    statusForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const userBookId = document.getElementById('userBookId').value;
+        const formData = new FormData(this);
+
+        console.log('Submitting form for book:', userBookId);
+
+        // ИСПРАВЛЕННЫЙ URL - используем правильный путь
+        fetch(`/my-books/${userBookId}/update/`, {
+            method: 'POST',
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: formData
+        })
+        .then(response => {
+            console.log('Response status:', response.status);
+            console.log('Response URL:', response.url);
+
+            if (!response.ok) {
+                return response.text().then(text => {
+                    console.error('Error response text:', text);
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                });
+            }
+            return response.json();
+        })
+        .then(data => {
+            console.log('Success response data:', data);
+            if (data.status === 'updated') {
+                closeModal();
+                showToast('Статус книги обновлен', 'success');
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                throw new Error('Invalid response from server');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Ошибка при обновлении статуса: ' + error.message, 'error');
+        });
+    });
+
+    // Удаление книги из библиотеки
+    document.querySelectorAll('.remove-book-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const userBookId = this.dataset.userBookId;
+            const bookTitle = this.dataset.bookTitle;
+
+            if (confirm(`Вы уверены, что хотите удалить книгу "${bookTitle}" из вашей библиотеки?`)) {
+                console.log('Deleting book:', userBookId);
+
+                // ИСПРАВЛЕННЫЙ URL - используем правильный путь
+                fetch(`/my-books/${userBookId}/remove/`, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': getCookie('csrftoken')
+                    }
+                })
+                .then(response => {
+                    console.log('Delete response status:', response.status);
+                    console.log('Delete response URL:', response.url);
+
+                    if (!response.ok) {
+                        return response.text().then(text => {
+                            console.error('Delete error response text:', text);
+                            throw new Error(`HTTP error! status: ${response.status}`);
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    console.log('Delete success data:', data);
+                    if (data.status === 'removed') {
+                        const card = this.closest('.user-book-card');
+                        card.style.opacity = '0';
+                        card.style.transform = 'scale(0.8)';
+
+                        setTimeout(() => {
+                            card.remove();
+                            showToast(`Книга "${bookTitle}" удалена из библиотеки`, 'success');
+
+                            updateStatsCounter('total', -1);
+                            if (data.removed_status && data.removed_status !== 'all') {
+                                updateStatsCounter(data.removed_status, -1);
+                            }
+
+                            if (document.querySelectorAll('.user-book-card').length === 0) {
+                                showEmptyState();
+                            }
+                        }, 300);
+                    } else {
+                        throw new Error('Delete failed');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showToast('Ошибка при удалении книги: ' + error.message, 'error');
+                });
+            }
+        });
+    });
+
+    // Функция для обновления счетчиков статистики
+    function updateStatsCounter(statType, change) {
+        const statCards = document.querySelectorAll('.stat-card');
+        statCards.forEach(card => {
+            const link = card.querySelector('a');
+            if (link && link.href.includes(`status=${statType}`)) {
+                const statNumber = card.querySelector('.stat-number');
+                const currentValue = parseInt(statNumber.textContent);
+                statNumber.textContent = Math.max(0, currentValue + change);
+            }
+        });
+
+        const totalCard = document.querySelector('.stat-card a[href*="status=all"]');
+        if (totalCard) {
+            const totalNumber = totalCard.querySelector('.stat-number');
+            const totalValue = parseInt(totalNumber.textContent);
+            totalNumber.textContent = Math.max(0, totalValue + change);
+        }
+    }
+
+    // Функция для показа пустого состояния
+    function showEmptyState() {
+        const booksGrid = document.querySelector('.books-grid');
+        if (booksGrid) {
+            booksGrid.innerHTML = `
+                <div class="no-books">
+                    <div class="empty-icon">📚</div>
+                    <h3>Библиотека пуста</h3>
+                    <p>Добавляйте книги в свою библиотеку, чтобы отслеживать прогресс чтения</p>
+                    <a href="/books/" class="btn btn-nav">
+                        📚 Найти книги
+                    </a>
+                </div>
+            `;
+        }
+    }
+
+    // Отладочная информация при загрузке
+    console.log('Page loaded successfully');
+    console.log('Current path:', window.location.pathname);
+    console.log('Update buttons found:', document.querySelectorAll('.update-status-btn').length);
+    console.log('Remove buttons found:', document.querySelectorAll('.remove-book-btn').length);
+
+    // Проверяем отладочные URL из шаблона
+    const debugBaseUrl = document.getElementById('debugBaseUrl');
+    const debugUpdateUrl = document.getElementById('debugUpdateUrl');
+    const debugRemoveUrl = document.getElementById('debugRemoveUrl');
+
+    if (debugBaseUrl && debugUpdateUrl && debugRemoveUrl) {
+        console.log('Debug URLs from template:', {
+            base: debugBaseUrl.textContent,
+            update: debugUpdateUrl.textContent,
+            remove: debugRemoveUrl.textContent
+        });
+    }
+});
+</script>
+{% endblock %}
